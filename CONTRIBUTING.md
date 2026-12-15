@@ -9,7 +9,7 @@ Thank you for considering contributing to **jamexuu/faker-medicine**! Contributi
    git clone https://github.com/<your-username>/faker-medicine.git
    cd faker-medicine
    ```
-2. Install dependencies (requires PHP 8.1+ and Composer):
+2. Install dependencies (requires PHP 8.2+ and Composer):
    ```bash
    composer install
    ```

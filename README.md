@@ -3,7 +3,7 @@
 [![Tests](https://github.com/Jamexuu/faker-medicine/actions/workflows/tests.yml/badge.svg)](https://github.com/Jamexuu/faker-medicine/actions/workflows/tests.yml)
 [![Code Style](https://github.com/Jamexuu/faker-medicine/actions/workflows/lint.yml/badge.svg)](https://github.com/Jamexuu/faker-medicine/actions/workflows/lint.yml)
 [![Latest Version on Packagist](https://img.shields.io/packagist/v/jamexuu/faker-medicine.svg?style=flat-square)](https://packagist.org/packages/jamexuu/faker-medicine)
-[![PHP Version](https://img.shields.io/badge/php-%5E8.1-777BB4?style=flat-square&logo=php&logoColor=white)](https://www.php.net/)
+[![PHP Version](https://img.shields.io/badge/php-%5E8.2-777BB4?style=flat-square&logo=php&logoColor=white)](https://www.php.net/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg?style=flat-square)](LICENSE)
 
 A framework-agnostic **FakerPHP provider** with zero-config **Laravel auto-discovery** for generating realistic, clinically coherent, and legally safe medicine & pharmacy inventory test data.
@@ -25,7 +25,7 @@ Standard FakerPHP does not include pharmaceutical or pharmacy-inventory data out
 
 ## Requirements
 
-- PHP `^8.1`
+- PHP `^8.2`
 - FakerPHP `^1.23`
 - Laravel 10 / 11 / 12 / 13 *(optional — works standalone in pure PHP)*
 
