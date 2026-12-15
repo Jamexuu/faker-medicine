@@ -1,0 +1,63 @@
+{
+    "name": "jamexuu/faker-medicine",
+    "description": "A framework-agnostic FakerPHP provider and Laravel package for generating realistic, legally safe medicine and pharmacy inventory test data.",
+    "type": "library",
+    "keywords": [
+        "faker",
+        "fakerphp",
+        "laravel",
+        "medicine",
+        "pharmacy",
+        "healthcare",
+        "seeder",
+        "testing"
+    ],
+    "homepage": "https://github.com/Jamexuu/faker-medicine",
+    "support": {
+        "issues": "https://github.com/Jamexuu/faker-medicine/issues",
+        "source": "https://github.com/Jamexuu/faker-medicine"
+    },
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Jamexuu",
+            "homepage": "https://github.com/Jamexuu"
+        }
+    ],
+    "require": {
+        "php": "^8.1",
+        "fakerphp/faker": "^1.23"
+    },
+    "require-dev": {
+        "laravel/pint": "^1.18",
+        "orchestra/testbench": "^8.0|^9.0|^10.0",
+        "phpunit/phpunit": "^10.5|^11.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Jamexuu\\FakerMedicine\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Jamexuu\\FakerMedicine\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Jamexuu\\FakerMedicine\\MedicineFakerServiceProvider"
+            ]
+        }
+    },
+    "scripts": {
+        "test": "phpunit",
+        "lint": "pint --test",
+        "format": "pint"
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
