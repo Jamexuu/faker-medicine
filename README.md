@@ -170,7 +170,7 @@ $faker->addProvider(new MedicineProvider(
 | `prescriptionType()` | `string` | Dispensing type (`OTC` or `Rx`) |
 | `storageCondition()` | `string` | Storage guideline (`Store below 25°C`, `Refrigerate at 2°C–8°C`, etc.) |
 | `medicineManufacturer()` | `string` | Fictional pharmaceutical manufacturer |
-| `medicineBatchNumber(string $prefix = 'LOT')` | `string` | Lot / batch code formatted as `{PREFIX}-{YYYY}-{####}` |
+| `medicineBatchNumber(string $prefix = 'LOT', ?int $year = null)` | `string` | Lot / batch code formatted as `{PREFIX}-{YYYY}-{####}` |
 | `medicineSku()` | `string` | Inventory SKU formatted as `MED-XXX-####` |
 | `medicineBarcode()` | `string` | Valid synthetic EAN-13 barcode using GS1 internal prefix (`2xx`) |
 | `medicinePrice(float $min = 1.0, float $max = 250.0)` | `float` | Unit price rounded to 2 decimal places |
@@ -185,6 +185,7 @@ $faker->addProvider(new MedicineProvider(
 composer install
 composer test
 composer lint
+composer analyse
 ```
 
 To auto-format PHP files with Laravel Pint:

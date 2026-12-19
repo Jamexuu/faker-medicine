@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Replaced form-specific `'tab'` brand suffix with `'nex'` and normalized camelCase brand stems (`Levothy`, `Colecal`, `Ocu`) to prevent mismatched brand names on creams, drops, and injectables.
+- Made `medicine()` filtering on `prescription_type` and `category` case-insensitive and recomputed `display_name` when `generic_name`, `strength`, or `dosage_form` are overridden.
+- Cached brand stems in `MedicineProvider::medicineBrandName()`, sanitized `medicineBatchNumber()` prefixes, rejected `NAN`/`INF` bounds in `medicinePrice()`, and attached `MedicineProvider` to already-resolved locale-scoped Faker instances in Laravel.
+
+### Added
+- Optional `$year` parameter on `medicineBatchNumber()`.
+- PHPStan level 8 static analysis (`composer analyse`), `orchestra/testbench ^11.0` and `phpunit/phpunit ^12.0` dev support, dataset uniqueness tests, and hardened GitHub Actions workflows with `permissions: contents: read` and `--prefer-lowest` testing.
+
 ## [0.1.0] - 2026-12-15
 
 ### Added
