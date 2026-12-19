@@ -18,6 +18,9 @@ use Jamexuu\FakerMedicine\Data\MedicineDataset;
 class MedicineProvider extends Base
 {
     /** @var list<string>|null */
+    private static ?array $brandStemsCache = null;
+
+    /** @var list<string>|null */
     private static ?array $dosageFormsCache = null;
 
     /** @var list<string>|null */
@@ -52,32 +55,41 @@ class MedicineProvider extends Base
      */
     public function genericName(): string
     {
-        $medicine = static::randomElement(MedicineDataset::MEDICINES);
+        $medicine = static::randomElement(MedicineDataset::medicines());
 
         return $medicine['generic'];
     }
 
     /**
      * Fictional, trademark-safe brand name, e.g. "Amoxigen" or "Paracure".
-     * Uses custom brands if supplied to the provider constructor.
+     * Uses custom brands if supplied to the provider constructor (when no explicit stem is passed).
      */
     public function medicineBrandName(?string $stem = null): string
     {
-        if ($this->customBrands !== []) {
+        $cleanStem = $stem !== null ? trim($stem) : null;
+
+        if ($cleanStem === '') {
+            $cleanStem = null;
+        }
+
+        if ($cleanStem === null && $this->customBrands !== []) {
             return static::randomElement($this->customBrands);
         }
 
-        if ($stem === null) {
-            $stems = array_merge(
-                MedicineDataset::BRAND_PREFIXES,
-                array_column(MedicineDataset::MEDICINES, 'brand_stem')
-            );
-            $stem = static::randomElement($stems);
+        if ($cleanStem === null) {
+            if (self::$brandStemsCache === null) {
+                self::$brandStemsCache = array_values(array_unique(array_merge(
+                    MedicineDataset::BRAND_PREFIXES,
+                    array_column(MedicineDataset::medicines(), 'brand_stem')
+                )));
+            }
+
+            $cleanStem = static::randomElement(self::$brandStemsCache);
         }
 
         $suffix = static::randomElement(MedicineDataset::BRAND_SUFFIXES);
 
-        return $stem . $suffix;
+        return $cleanStem . $suffix;
     }
 
     /**
@@ -135,7 +147,7 @@ class MedicineProvider extends Base
     {
         if (self::$categoriesCache === null) {
             self::$categoriesCache = array_values(array_unique(
-                array_column(MedicineDataset::MEDICINES, 'category')
+                array_column(MedicineDataset::medicines(), 'category')
             ));
         }
 
@@ -149,7 +161,7 @@ class MedicineProvider extends Base
     {
         if (self::$atcCodesCache === null) {
             self::$atcCodesCache = array_values(array_unique(
-                array_column(MedicineDataset::MEDICINES, 'atc')
+                array_column(MedicineDataset::medicines(), 'atc')
             ));
         }
 
@@ -187,15 +199,23 @@ class MedicineProvider extends Base
     /**
      * Pharmacy batch / lot number, e.g. "LOT-2026-4821".
      */
-    public function medicineBatchNumber(string $prefix = 'LOT'): string
+    public function medicineBatchNumber(string $prefix = 'LOT', ?int $year = null): string
     {
-        $cleanPrefix = strtoupper(trim($prefix));
+        $cleanPrefix = strtoupper((string) preg_replace('/[^A-Za-z0-9]/', '', $prefix));
 
         if ($cleanPrefix === '') {
             $cleanPrefix = 'LOT';
         }
 
-        return sprintf('%s-%s-%s', $cleanPrefix, date('Y'), static::numerify('####'));
+        if ($year !== null && ($year < 1900 || $year > 2100)) {
+            throw new InvalidArgumentException(
+                sprintf('Invalid batch year "%d". Expected a four-digit year between 1900 and 2100.', $year)
+            );
+        }
+
+        $batchYear = $year ?? (int) date('Y');
+
+        return sprintf('%s-%04d-%s', $cleanPrefix, $batchYear, static::numerify('####'));
     }
 
     /**
@@ -230,9 +250,9 @@ class MedicineProvider extends Base
      */
     public function medicinePrice(float $min = 1.0, float $max = 250.0): float
     {
-        if ($min < 0 || $max < $min) {
+        if (!is_finite($min) || !is_finite($max) || $min < 0 || $max < $min) {
             throw new InvalidArgumentException(
-                sprintf('Invalid price range: min (%s) must be >= 0 and <= max (%s).', $min, $max)
+                sprintf('Invalid price range: min (%s) must be finite, >= 0, and <= max (%s).', $min, $max)
             );
         }
 
@@ -241,8 +261,7 @@ class MedicineProvider extends Base
 
     /**
      * Expiry date tailored for pharmacy inventory states.
-     *
-     * @param 'valid'|'near_expiry'|'expired' $status
+     * Accepted statuses: "valid", "near_expiry", or "expired".
      */
     public function medicineExpiryDate(string $status = 'valid'): DateTime
     {
@@ -261,7 +280,7 @@ class MedicineProvider extends Base
      */
     public function medicineName(bool $includeStrength = true): string
     {
-        $item = static::randomElement(MedicineDataset::MEDICINES);
+        $item = static::randomElement(MedicineDataset::medicines());
         $presentation = static::randomElement($item['presentations']);
 
         if ($includeStrength) {
@@ -275,42 +294,52 @@ class MedicineProvider extends Base
      * Complete, clinically coherent medicine record where generic name, dosage form,
      * strength, route, packaging, category, ATC code, and prescription type all match.
      *
-     * Passing "prescription_type" ("OTC"|"Rx") or "category" in $overrides will
-     * filter the underlying dataset pool when matching entries exist.
+     * Passing "prescription_type" ("OTC"|"Rx") or "category" in $overrides filters
+     * the underlying dataset pool case-insensitively when matching entries exist.
      *
      * @param array<string, mixed> $overrides
      * @return array<string, mixed>
      */
     public function medicine(array $overrides = []): array
     {
-        $pool = MedicineDataset::MEDICINES;
+        $pool = MedicineDataset::medicines();
+        $matchedType = false;
+        $matchedCategory = false;
 
         if (isset($overrides['prescription_type']) && is_string($overrides['prescription_type'])) {
+            $wantedType = trim($overrides['prescription_type']);
             $filtered = array_values(array_filter(
                 $pool,
-                static fn (array $m): bool => $m['type'] === $overrides['prescription_type']
+                static fn (array $m): bool => strcasecmp($m['type'], $wantedType) === 0
             ));
             if ($filtered !== []) {
                 $pool = $filtered;
+                $matchedType = true;
             }
         }
 
         if (isset($overrides['category']) && is_string($overrides['category'])) {
+            $wantedCategory = trim($overrides['category']);
             $filtered = array_values(array_filter(
                 $pool,
-                static fn (array $m): bool => $m['category'] === $overrides['category']
+                static fn (array $m): bool => strcasecmp($m['category'], $wantedCategory) === 0
             ));
             if ($filtered !== []) {
                 $pool = $filtered;
+                $matchedCategory = true;
             }
         }
 
         $item = static::randomElement($pool);
         $presentation = static::randomElement($item['presentations']);
 
+        $brandName = $this->customBrands !== []
+            ? $this->medicineBrandName()
+            : $this->medicineBrandName($item['brand_stem']);
+
         $record = [
             'generic_name' => $item['generic'],
-            'brand_name' => $this->medicineBrandName($item['brand_stem']),
+            'brand_name' => $brandName,
             'display_name' => sprintf('%s %s %s', $item['generic'], $presentation['strength'], $presentation['form']),
             'dosage_form' => $presentation['form'],
             'strength' => $presentation['strength'],
@@ -328,7 +357,36 @@ class MedicineProvider extends Base
             'expiry_date' => $this->medicineExpiryDate(),
         ];
 
-        return array_merge($record, $overrides);
+        $effectiveOverrides = $overrides;
+        if ($matchedType) {
+            unset($effectiveOverrides['prescription_type']);
+        }
+        if ($matchedCategory) {
+            unset($effectiveOverrides['category']);
+        }
+
+        $merged = array_merge($record, $effectiveOverrides);
+
+        if (
+            !array_key_exists('display_name', $overrides)
+            && (
+                array_key_exists('generic_name', $overrides)
+                || array_key_exists('strength', $overrides)
+                || array_key_exists('dosage_form', $overrides)
+            )
+            && is_string($merged['generic_name'])
+            && is_string($merged['strength'])
+            && is_string($merged['dosage_form'])
+        ) {
+            $merged['display_name'] = sprintf(
+                '%s %s %s',
+                $merged['generic_name'],
+                $merged['strength'],
+                $merged['dosage_form']
+            );
+        }
+
+        return $merged;
     }
 
     /**
@@ -339,7 +397,7 @@ class MedicineProvider extends Base
     {
         $values = [];
 
-        foreach (MedicineDataset::MEDICINES as $medicine) {
+        foreach (MedicineDataset::medicines() as $medicine) {
             foreach ($medicine['presentations'] as $presentation) {
                 $values[] = $presentation[$field];
             }

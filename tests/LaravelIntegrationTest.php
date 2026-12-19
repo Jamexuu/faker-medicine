@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Jamexuu\FakerMedicine\Tests;
 
+use Faker\Factory;
 use Faker\Generator;
 use Jamexuu\FakerMedicine\MedicineFakerServiceProvider;
 use Jamexuu\FakerMedicine\MedicineProvider;
@@ -56,5 +57,19 @@ final class LaravelIntegrationTest extends TestCase
         );
 
         $this->assertCount(1, $medicineProviders);
+    }
+
+    public function test_provider_attaches_to_already_resolved_locale_generator(): void
+    {
+        $localeAbstract = Generator::class . ':en_PH';
+        $this->app['config']->set('app.faker_locale', 'en_PH');
+
+        $alreadyResolved = Factory::create('en_PH');
+        $this->app->instance($localeAbstract, $alreadyResolved);
+
+        $provider = new MedicineFakerServiceProvider($this->app);
+        $provider->register();
+
+        $this->assertNotEmpty($alreadyResolved->genericName());
     }
 }

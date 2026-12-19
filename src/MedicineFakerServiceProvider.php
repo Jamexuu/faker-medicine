@@ -19,11 +19,24 @@ class MedicineFakerServiceProvider extends ServiceProvider
             $this->registerProvider($faker);
         });
 
-        if ($this->app->resolved(Generator::class)) {
-            $faker = $this->app->make(Generator::class);
+        $abstracts = [Generator::class, Generator::class . ':en_US'];
 
-            if ($faker instanceof Generator) {
-                $this->registerProvider($faker);
+        if ($this->app->bound('config')) {
+            /** @var mixed $locale */
+            $locale = $this->app->make('config')->get('app.faker_locale');
+
+            if (is_string($locale) && $locale !== '') {
+                $abstracts[] = Generator::class . ':' . $locale;
+            }
+        }
+
+        foreach (array_unique($abstracts) as $abstract) {
+            if ($this->app->resolved($abstract)) {
+                $faker = $this->app->make($abstract);
+
+                if ($faker instanceof Generator) {
+                    $this->registerProvider($faker);
+                }
             }
         }
     }

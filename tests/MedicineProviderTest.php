@@ -26,15 +26,25 @@ final class MedicineProviderTest extends TestCase
 
     public function test_dataset_entries_are_well_formed(): void
     {
-        $this->assertGreaterThanOrEqual(50, count(MedicineDataset::MEDICINES));
+        $count = count(MedicineDataset::MEDICINES);
+        $this->assertGreaterThanOrEqual(50, $count);
+
+        $generics = array_column(MedicineDataset::MEDICINES, 'generic');
+        $atcs = array_column(MedicineDataset::MEDICINES, 'atc');
+        $stems = array_column(MedicineDataset::MEDICINES, 'brand_stem');
+
+        $this->assertCount($count, array_unique($generics), 'Duplicate generic names found in dataset.');
+        $this->assertCount($count, array_unique($atcs), 'Duplicate ATC codes found in dataset.');
+        $this->assertCount($count, array_unique($stems), 'Duplicate brand stems found in dataset.');
+        $this->assertNotContains('tab', MedicineDataset::BRAND_SUFFIXES);
 
         foreach (MedicineDataset::MEDICINES as $entry) {
             $this->assertNotEmpty($entry['generic']);
-            $this->assertNotEmpty($entry['brand_stem']);
+            $this->assertMatchesRegularExpression('/^[A-Z][a-z]+$/', $entry['brand_stem']);
             $this->assertMatchesRegularExpression('/^[A-Z]\d{2}[A-Z]{2}(\d{2})?$/', $entry['atc']);
             $this->assertNotEmpty($entry['category']);
             $this->assertContains($entry['type'], MedicineDataset::PRESCRIPTION_TYPES);
-            $this->assertNotEmpty($entry['storage']);
+            $this->assertContains($entry['storage'], MedicineDataset::STORAGE_CONDITIONS);
             $this->assertNotEmpty($entry['presentations']);
 
             foreach ($entry['presentations'] as $presentation) {
@@ -80,9 +90,22 @@ final class MedicineProviderTest extends TestCase
         );
 
         $this->assertMatchesRegularExpression(
+            "/^LOT1A-{$year}-\d{4}$/",
+            $this->faker->medicineBatchNumber('lot 1/a')
+        );
+
+        $this->assertMatchesRegularExpression(
             "/^LOT-{$year}-\d{4}$/",
             $this->faker->medicineBatchNumber('   ')
         );
+
+        $this->assertMatchesRegularExpression(
+            '/^BATCH-2025-\d{4}$/',
+            $this->faker->medicineBatchNumber('batch', 2025)
+        );
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->faker->medicineBatchNumber('LOT', 1800);
     }
 
     public function test_medicine_sku_format(): void
@@ -119,6 +142,19 @@ final class MedicineProviderTest extends TestCase
 
         $this->expectException(InvalidArgumentException::class);
         $this->faker->medicinePrice(100.0, 10.0);
+    }
+
+    public function test_medicine_price_rejects_non_finite_bounds(): void
+    {
+        try {
+            $this->faker->medicinePrice(NAN, 10.0);
+            $this->fail('Expected InvalidArgumentException for NAN min.');
+        } catch (InvalidArgumentException) {
+            $this->addToAssertionCount(1);
+        }
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->faker->medicinePrice(1.0, INF);
     }
 
     public function test_medicine_expiry_date_statuses(): void
@@ -201,20 +237,31 @@ final class MedicineProviderTest extends TestCase
     public function test_medicine_supports_filtering_and_custom_overrides(): void
     {
         for ($i = 0; $i < 15; $i++) {
-            $otc = $this->faker->medicine(['prescription_type' => 'OTC']);
+            $otc = $this->faker->medicine(['prescription_type' => 'otc']);
             $this->assertSame('OTC', $otc['prescription_type']);
 
-            $antibiotic = $this->faker->medicine(['category' => 'Antibiotic']);
+            $antibiotic = $this->faker->medicine(['category' => 'antibiotic']);
             $this->assertSame('Antibiotic', $antibiotic['category']);
         }
 
         $custom = $this->faker->medicine([
+            'generic_name' => 'Amoxicillin',
+            'strength' => '1000mg',
+            'dosage_form' => 'Tablet',
             'unit_price' => 49.99,
             'stock_quantity' => 120,
         ]);
 
+        $this->assertSame('Amoxicillin 1000mg Tablet', $custom['display_name']);
         $this->assertSame(49.99, $custom['unit_price']);
         $this->assertSame(120, $custom['stock_quantity']);
+
+        $explicitDisplay = $this->faker->medicine([
+            'strength' => '1000mg',
+            'display_name' => 'Custom Display Label',
+        ]);
+
+        $this->assertSame('Custom Display Label', $explicitDisplay['display_name']);
     }
 
     public function test_deterministic_seeding(): void
@@ -254,11 +301,20 @@ final class MedicineProviderTest extends TestCase
 
         for ($i = 0; $i < 10; $i++) {
             $this->assertContains($faker->medicineBrandName(), $customBrands);
+            $this->assertContains($faker->medicineBrandName('   '), $customBrands);
+            $this->assertStringStartsWith('Para', $faker->medicineBrandName('Para'));
             $this->assertContains($faker->medicineManufacturer(), $customManufacturers);
 
             $record = $faker->medicine();
             $this->assertContains($record['brand_name'], $customBrands);
             $this->assertContains($record['manufacturer'], $customManufacturers);
         }
+    }
+
+    public function test_brand_name_handles_empty_stem_gracefully(): void
+    {
+        $brand = $this->faker->medicineBrandName('');
+
+        $this->assertMatchesRegularExpression('/^[A-Z][a-z]+$/', $brand);
     }
 }

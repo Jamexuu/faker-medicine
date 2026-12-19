@@ -10,6 +10,22 @@ namespace Jamexuu\FakerMedicine\Data;
  *
  * Notice: Generic names and WHO ATC codes are non-proprietary public references.
  * All brand name stems/suffixes and manufacturer names are entirely fictional.
+ *
+ * @phpstan-type Presentation array{
+ *     form: string,
+ *     strength: string,
+ *     route: string,
+ *     packaging: string
+ * }
+ * @phpstan-type MedicineEntry array{
+ *     generic: string,
+ *     brand_stem: string,
+ *     atc: string,
+ *     category: string,
+ *     type: 'OTC'|'Rx',
+ *     storage: string,
+ *     presentations: non-empty-list<Presentation>
+ * }
  */
 final class MedicineDataset
 {
@@ -739,7 +755,7 @@ final class MedicineDataset
         ],
         [
             'generic' => 'Levothyroxine',
-            'brand_stem' => 'LevoThy',
+            'brand_stem' => 'Levothy',
             'atc' => 'H03AA01',
             'category' => 'Thyroid Hormone',
             'type' => 'Rx',
@@ -959,7 +975,7 @@ final class MedicineDataset
         ],
         [
             'generic' => 'Colecalciferol',
-            'brand_stem' => 'CalciD',
+            'brand_stem' => 'Colecal',
             'atc' => 'A11CC05',
             'category' => 'Vitamin / Supplement',
             'type' => 'OTC',
@@ -1008,7 +1024,7 @@ final class MedicineDataset
         // Ophthalmics & Otics
         [
             'generic' => 'Carboxymethylcellulose',
-            'brand_stem' => 'OcuTear',
+            'brand_stem' => 'Ocu',
             'atc' => 'S01XA20',
             'category' => 'Ophthalmic Lubricant',
             'type' => 'OTC',
@@ -1049,7 +1065,7 @@ final class MedicineDataset
         'vita',
         'flux',
         'plex',
-        'tab',
+        'nex',
         'ease',
         'guard',
     ];
@@ -1123,4 +1139,14 @@ final class MedicineDataset
         'Protect from light and moisture',
         'Do not freeze',
     ];
+
+    /**
+     * Returns all curated INN medicine entries with a generalized static-analysis type.
+     *
+     * @return non-empty-list<MedicineEntry>
+     */
+    public static function medicines(): array
+    {
+        return self::MEDICINES;
+    }
 }
