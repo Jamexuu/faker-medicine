@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-20
+
 ### Fixed
 - Replaced form-specific `'tab'` brand suffix with `'nex'` and normalized camelCase brand stems (`Levothy`, `Colecal`, `Ocu`) to prevent mismatched brand names on creams, drops, and injectables.
 - Made `medicine()` filtering on `prescription_type` and `category` case-insensitive and recomputed `display_name` when `generic_name`, `strength`, or `dosage_form` are overridden.
